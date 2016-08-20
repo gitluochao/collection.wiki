@@ -5,12 +5,17 @@
 3. JDK1.2开始启用双亲委派模型 ClassLoader做了改进，所有系统的ClassLoader 组成一个树，ClassLoader在载入类文件时候先让parent寻找，
 Parent找不到才自己找。
 4. JVM 在启动的时候会产生三个类加载器，Bootstrap ClassLoader ,Extension ClassLoader ,App ClassLoader 其中Bootstrap 是由C++写的
-负责加载lib下的类库，extension 负责加载lib/ext下的类库，App ClassLoader负责加载App 下的类库 
+负责加载lib下的类库，extension 负责加载lib/ext下的类库，App ClassLoader负责加载ClassPath下的类库 
 
     Bootstrap      
        |  
     Extension      
        |  
       App  
+5. 线程中的ClassLoader 每个执行线程都有一个ClassLoader，可以通过两种方法获得  
+
+* ClassLoader.this.getClass.getClassLoader 获取到时静态的ClassLoader
+* Thread.currentThread.getContextClassLoader()   获取到的是动态的ClassLoader ,这个ClassLoader就是执行这个线程的ClassLoader
+
 
  
