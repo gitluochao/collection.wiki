@@ -22,3 +22,20 @@ cm.insertBefore("if ($cflow(fact) == 0)"
 * $sig 方法参数的类型（class）数组，数组顺序为参数的顺序
 * $_ 方法的返回值的类型，主要用在类型转换上
 * $class 指的是this的类型，也就是$0类型
+
+
+***
+
+addCatch()
+addCatch() 指的是在方法中加入try catch 块，需要主要的是，必须在插入的代码中，加入return 值。$e代表 异常值。比如：
+CtMethod m = ...;
+CtClass etype = ClassPool.getDefault().get("java.io.IOException");
+m.addCatch("{ System.out.println($e); throw $e; }", etype);
+实际代码如下：
+try {
+    the original method body
+}
+catch (java.io.IOException e) {
+    System.out.println(e);
+    throw e;
+}
