@@ -14,8 +14,27 @@ Parent找不到才自己找。
       App  
 5. 线程中的ClassLoader 每个执行线程都有一个ClassLoader，可以通过两种方法获得  
 
-* ClassLoader.this.getClass.getClassLoader 获取到时静态的ClassLoader
+* ClassLoader.this.getClass.getClassLoader 获取到时静态的ClassLoader,可以被共用
 * Thread.currentThread.getContextClassLoader()   获取到的是动态的ClassLoader ,这个ClassLoader就是执行这个线程的ClassLoader
+* ClassLoader.getSystemClassLoader(); 在jvm中这个ClassLoader通常为App ClassLoader
+web应用的ClassLoader
+
+                Bootstrap
+                  |
+                System
+                  |
+                Common
+                /    
+            Catalina  Shared
+                      /    
+                   Webapp1  Webapp2 ... 
+6. 在web应用中，ClassLoader比较特殊，先试图加载自己的类（ContextPath/WEB-INF/...中载入），如果没加载到，再去parent ClassLoader加载类 
+
+* 对于web app 线程 他的ContextClassLoader 是WebAppClassLoader
+* 对于tomcat Server线程  contextClassLoader是CatalinaClassLoader
+
+``
+
 
 
  
