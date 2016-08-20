@@ -26,16 +26,17 @@ cm.insertBefore("if ($cflow(fact) == 0)"
 
 ***
 
-addCatch()
+
 addCatch() 指的是在方法中加入try catch 块，需要主要的是，必须在插入的代码中，加入return 值。$e代表 异常值。比如：
-CtMethod m = ...;
-CtClass etype = ClassPool.getDefault().get("java.io.IOException");
-m.addCatch("{ System.out.println($e); throw $e; }", etype);
-实际代码如下：
-try {
-    the original method body
-}
-catch (java.io.IOException e) {
-    System.out.println(e);
-    throw e;
-}
+
+    CtMethod m = ...;
+    CtClass etype = ClassPool.getDefault().get("java.io.IOException");
+    m.addCatch("{ System.out.println($e); throw $e; }", etype);
+    实际代码如下：
+    try {
+        the original method body
+    }
+    catch (java.io.IOException e) {
+        System.out.println(e);
+        throw e;
+    }
