@@ -65,3 +65,16 @@
         //老数组 原始 copy到新数组 
         elementData = Arrays.copyOf(elementData, newCapacity);
     }
+      /*
+     * Private remove method that skips bounds checking and does not
+     * return the value removed.
+     */
+    private void fastRemove(int index) {
+        modCount++;
+        int numMoved = size - index - 1;
+         //删除一个元素，后面的元素向前移动
+        if (numMoved > 0)
+            System.arraycopy(elementData, index+1, elementData, index,
+                             numMoved);
+        elementData[--size] = null; // clear to let GC do its work
+    }
