@@ -287,5 +287,147 @@ web应用的ClassLoader
         return path.toString();
     }
 
+# tomcat 加载WEB-INF下的jar
+
+    @Override
+    public void scan(JarScanType scanType, ServletContext context,
+            JarScannerCallback callback) {
+
+        if (log.isTraceEnabled()) {
+            log.trace(sm.getString("jarScan.webinflibStart"));
+        }
+
+        Set<URL> processedURLs = new HashSet<>();
+
+        // Scan WEB-INF/lib
+        Set<String> dirList = context.getResourcePaths(Constants.WEB_INF_LIB);
+        if (dirList != null) {
+            Iterator<String> it = dirList.iterator();
+            while (it.hasNext()) {
+                String path = it.next();
+                if (path.endsWith(Constants.JAR_EXT) &&
+                        getJarScanFilter().check(scanType,
+                                path.substring(path.lastIndexOf('/')+1))) {
+                    // Need to scan this JAR
+                    if (log.isDebugEnabled()) {
+                        log.debug(sm.getString("jarScan.webinflibJarScan", path));
+                    }
+                    URL url = null;
+                    try {
+                        url = context.getResource(path);
+                        processedURLs.add(url);
+                        process(scanType, callback, url, path, true, null);
+                    } catch (IOException e) {
+                        log.warn(sm.getString("jarScan.webinflibFail", url), e);
+                    }
+                } else {
+                    if (log.isTraceEnabled()) {
+                        log.trace(sm.getString("jarScan.webinflibJarNoScan", path));
+                    }
+                }
+            }
+        }
+
+        // Scan WEB-INF/classes
+        try {
+            URL webInfURL = context.getResource(Constants.WEB_INF_CLASSES);
+            if (webInfURL != null) {
+                // WEB-INF/classes will also be included in the URLs returned
+                // by the web application class loader so ensure the class path
+                // scanning below does not re-scan this location.
+                processedURLs.add(webInfURL);
+
+                if (isScanAllDirectories()) {
+                    URL url = context.getResource(Constants.WEB_INF_CLASSES + "/META-INF");
+                    if (url != null) {
+                        try {
+                            callback.scanWebInfClasses();
+                        } catch (IOException e) {
+                            log.warn(sm.getString("jarScan.webinfclassesFail"), e);
+                        }
+                    }
+                }
+            }
+        } catch (MalformedURLException e) {
+            // Ignore. Won't happen. URLs are of the correct form.
+        }
+
+        // Scan the classpath
+        if (isScanClassPath()) {
+            if (log.isTraceEnabled()) {
+                log.trace(sm.getString("jarScan.classloaderStart"));
+            }
+
+            ClassLoader stopLoader = null;
+            if (!isScanBootstrapClassPath()) {
+                // Stop when we reach the bootstrap class loader
+                stopLoader = ClassLoader.getSystemClassLoader().getParent();
+            }
+
+            ClassLoader classLoader = context.getClassLoader();
+
+            // JARs are treated as application provided until the common class
+            // loader is reached.
+            boolean isWebapp = true;
+
+            while (classLoader != null && classLoader != stopLoader) {
+                if (classLoader instanceof URLClassLoader) {
+                    if (isWebapp) {
+                        isWebapp = isWebappClassLoader(classLoader);
+                    }
+
+                    // Use a Deque so URLs can be removed as they are processed
+                    // and new URLs can be added as they are discovered during
+                    // processing.
+                    Deque<URL> classPathUrlsToProcess = new LinkedList<>();
+                    classPathUrlsToProcess.addAll(
+                            Arrays.asList(((URLClassLoader) classLoader).getURLs()));
+
+                    while (!classPathUrlsToProcess.isEmpty()) {
+                        URL url = classPathUrlsToProcess.pop();
+
+                        if (processedURLs.contains(url)) {
+                            // Skip this URL it has already been processed
+                            continue;
+                        }
+
+                        // TODO: Java 9 support. Details are TBD. It will depend
+                        //       on the extent to which Java 8 supports the
+                        //       Java 9 file formats since this code MUST run on
+                        //       Java 8.
+                        ClassPathEntry cpe = new ClassPathEntry(url);
+
+                        // JARs are scanned unless the filter says not to.
+                        // Directories are scanned for pluggability scans or
+                        // if scanAllDirectories is enabled unless the
+                        // filter says not to.
+                        if ((cpe.isJar() ||
+                                scanType == JarScanType.PLUGGABILITY ||
+                                isScanAllDirectories()) &&
+                                        getJarScanFilter().check(scanType,
+                                                cpe.getName())) {
+                            if (log.isDebugEnabled()) {
+                                log.debug(sm.getString("jarScan.classloaderJarScan", url));
+                            }
+                            try {
+                                processedURLs.add(url);
+                                process(scanType, callback, url, null, isWebapp, classPathUrlsToProcess);
+                            } catch (IOException ioe) {
+                                log.warn(sm.getString("jarScan.classloaderFail", url), ioe);
+                            }
+                        } else {
+                            // JAR / directory has been skipped
+                            if (log.isTraceEnabled()) {
+                                log.trace(sm.getString("jarScan.classloaderJarNoScan", url));
+                            }
+                        }
+                    }
+                }
+                classLoader = classLoader.getParent();
+            }
+        }
+    }
+
+
 
  
