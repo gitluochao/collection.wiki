@@ -1,3 +1,6 @@
+# 可重入锁 Lock, java.io.Serializable
+1. 可重入锁被最后一个成功获取到锁的线程持有，并且没有调用unlock解锁，当没有其他线程持有它时候，某个线程尝试去获取它lock就能成功，如果当前线程已经获取到该锁，再次尝试或可以立马返回成功，可以通过isHeldByCurrentThread判断是否由当前线程持有
+
     private static final long serialVersionUID = 7373984872572414699L;
     /** Synchronizer providing all implementation mechanics */
     private final Sync sync;
