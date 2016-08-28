@@ -1,5 +1,6 @@
 # ReentrantReadWriteLock
 1. 在ReentrantReadWrilteLock里面将这个字段一分为二，高位16位表示共享锁的数量，低位16位表示独占锁的数量（或者重入数量）
+2. 大部分读，少量写的场景，因为读线程之间没有竞争，所以比起sychronzied，性能好很多。如果需要较为精确的控制缓存，使用ReentrantReadWriteLock倒也不失为一个方案。
      /**
      * Synchronization implementation for ReentrantReadWriteLock.
      * Subclassed into fair and nonfair versions.
@@ -170,6 +171,9 @@
             setExclusiveOwnerThread(current);
             return true;
         }
+1. 持有锁线程数非0（c=getState()不为0），如果写线程数（w）为0（那么读线程数就不为0）或者独占锁线程（持有锁的线程）不是当前线程就返回2. 失败，或者写入锁的数量（其实是重入数）大于65535就抛出一个Error异常。否则进行2。
+3. 如果当且写线程数位0（那么读线程也应该为0，因为步骤1已经处理c!=0的情况），并且当前线程需要阻塞那么就返回失败；如果增加写线程数失败也返回失败。否则进行3。
+4. 设置独占线程（写线程）为当前线程，返回true。
 
         protected final boolean tryReleaseShared(int unused) {
             Thread current = Thread.currentThread();
