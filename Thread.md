@@ -19,28 +19,28 @@
     private Thread      threadQ;
     private long        eetop;
 
-   
+    
     private boolean     single_step;
 
-
+    //是否是守护线程
     private boolean     daemon = false;
 
-
+   
     private boolean     stillborn = false;
 
-
+    //执行Runable
     private Runnable target;
 
-
+    //所属线程组
     private ThreadGroup group;
 
-
+    //线程的类加载器
     private ClassLoader contextClassLoader;
 
 
     private AccessControlContext inheritedAccessControlContext;
 
- 
+    
     private static int threadInitNumber;
     private static synchronized int nextThreadNum() {
         return threadInitNumber++;
@@ -52,7 +52,6 @@
     ThreadLocal.ThreadLocalMap inheritableThreadLocals = null;
 
     private long stackSize;
-
 
     private long nativeParkEventPointer;
 
