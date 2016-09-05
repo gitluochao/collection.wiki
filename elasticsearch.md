@@ -1,0 +1,1 @@
+http://obtao.com/blog/2014/04/elasticsearch-advanced-search-and-nested-objects/
