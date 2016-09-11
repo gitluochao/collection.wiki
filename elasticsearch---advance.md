@@ -97,7 +97,8 @@ https://www.elastic.co/guide/index.html
     }}}
 
 * 除非我们告诉 Elasticsearch 在哪里使用，否则分析器不会起作用。我们可以通过下面的映射将它应用在一个 string 类型的字段上：
-PUT /my_index/_mapping/my_type
+
+    PUT /my_index/_mapping/my_type
     {
         "properties": {
             "title": {
@@ -107,4 +108,120 @@ PUT /my_index/_mapping/my_type
         }
     }
 
+## 元数据
 
+### 根对象
+映射的最高一层被称为 根对象，它可能包含下面几项：
+
+    一个 properties 节点，列出了文档中可能包含的每个字段的映射
+
+    多个元数据字段，每一个都以下划线开头，例如 _type, _id 和 _source
+
+    设置项，控制如何动态处理新的字段，例如 analyzer, dynamic_date_formats 和 dynamic_templates。
+
+    其他设置，可以同时应用在根对象和其他 object 类型的字段上，例如 enabled, dynamic 和 include_in_all
+
+属性
+
+我们已经在【核心字段】和【复合核心字段】章节中介绍过文档字段和属性的三个最重要的设置：
+
+type： 字段的数据类型，例如 string 和 date
+
+index： 字段是否应当被当成全文来搜索（analyzed），或被当成一个准确的值（not_analyzed），还是完全不可被搜索（no）
+
+analyzer： 确定在索引和或搜索时全文字段使用的 分析器。
+
+我们将在下面的章节中介绍其他字段，例如 ip, geo_point 和 geo_shape
+
+### 元数据：——source字段
+ 默认情况下，elasticsearch用JSON字符串来表示文档主体保存在_source字段中，像其他字段一样，在写入硬盘前压缩
+ 禁用source字段
+    PUT /my_index
+    {
+        "mappings": {
+            "my_type": {
+                "_source": {
+                    "enabled":  false
+                }
+            }
+        }
+    }
+
+### 元数据 _all字段
+* 我们介绍了 _all 字段：一个所有其他字段值的特殊字符串字段。query_string 在没有指定字段时默认用 _all 字段查询。
+
+### 文档ID
+_id：文档的字符串 ID
+
+_type：文档的类型名
+
+_index：文档所在的索引
+
+_uid：_type 和 _id 连接成的 type#id
+
+* 默认情况下，_uid 是被保存（可取回）和索引（可搜索）的。_type 字段被索引但是没有保存，_id 和 _index 字段则既没有索引也没有储存，它们并不是真实存在的。
+
+* _id 字段有一个你可能用得到的设置：path 设置告诉 Elasticsearch 它需要从文档本身的哪个字段中生成 _id
+    PUT /my_index
+    {
+        "mappings": {
+            "my_type": {
+                "_id": {
+                    "path": "doc_id" <1>
+                },
+                "properties": {
+                    "doc_id": {
+                        "type":   "string",
+                        "index":  "not_analyzed"
+                    }
+                }
+            }
+        }
+    }
+
+对bulk有影响有性能影响，处理请求的节点将不能仅仅靠解析元数据来决定分配给那个分片，而需要解析整个文档主体
+
+## 动态映射
+* 当 Elasticsearch 遭遇一个位置的字段时，它通过【动态映射】来确定字段的数据类型且自动将该字段加到类型映射中。
+
+* 有时这是理想的行为，有时却不是。或许你不知道今后会有哪些字段加到文档中，但是你希望它们能自动被索引。或许你仅仅想忽略它们。特别是当你使用 Elasticsearch 作为主数据源时，你希望未知字段能抛出一个异常来警示你。可以如下通过dynamic字段来索引
+    PUT /my_index
+    {
+        "mappings": {
+            "my_type": {
+                "dynamic":      "strict", <1>
+                "properties": {
+                    "title":  { "type": "string"},
+                    "stash":  {
+                        "type":     "object",
+                        "dynamic":  true <2>
+                    }
+                }
+            }
+        }
+    }
+## 索引别名
+前面提到的重新索引过程中的问题是必须更新你的应用，来使用另一个索引名。索引别名正是用来解决这个问题的！
+
+索引 别名 就像一个快捷方式或软连接，可以指向一个或多个索引，也可以给任何需要索引名的 API 使用。别名带给我们极大的灵活性，允许我们做到：
+
+    在一个运行的集群上无缝的从一个索引切换到另一个
+    给多个索引分类（例如，last_three_months）
+    给索引的一个子集创建 视图
+
+我们以后会讨论更多别名的使用场景。现在我们将介绍用它们怎么在零停机时间内从旧的索引切换到新的索引。
+
+这里有两种管理别名的途径：_alias 用于单个操作，_aliases 用于原子化多个操作。
+
+在这一章中，我们假设你的应用采用一个叫 my_index 的索引。而事实上，my_index 是一个指向当前真实索引的别名。真实的索引名将包含一个版本号：my_index_v1, my_index_v2 等等。
+
+开始，我们创建一个索引 my_index_v1，然后将别名 my_index 指向它：
+
+PUT /my_index_v1 <1>
+PUT /my_index_v1/_alias/my_index <2>
+
+<1> 创建索引 my_index_v1。
+
+<2> 将别名 my_index 指向 my_index_v1。
+
+你可以检测这个别名指向哪个索引：
