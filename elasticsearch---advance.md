@@ -65,9 +65,46 @@ https://www.elastic.co/guide/index.html
         }
     }
 }'
+
 ## 自定义分析器
+
 ### 字符过滤器
+
 ### 分词器
+
 ### 标记过滤器
+
+    {
+        "settings": {
+            "analysis": {
+                "char_filter": {
+                    "&_to_and": {
+                        "type":       "mapping",
+                        "mappings": [ "&=> and "]
+                }},
+                "filter": {
+                    "my_stopwords": {
+                        "type":       "stop",
+                        "stopwords": [ "the", "a" ]
+                }},
+                "analyzer": {
+                    "my_analyzer": {
+                        "type":         "custom",
+                        "char_filter":  [ "html_strip", "&_to_and" ],
+                        "tokenizer":    "standard",
+                        "filter":       [ "lowercase", "my_stopwords" ]
+                }}
+    }}}
+
+* 除非我们告诉 Elasticsearch 在哪里使用，否则分析器不会起作用。我们可以通过下面的映射将它应用在一个 string 类型的字段上：
+PUT /my_index/_mapping/my_type
+    {
+        "properties": {
+            "title": {
+                "type":      "string",
+                "analyzer":  "my_analyzer"
+            }
+        }
+    }
 
 
