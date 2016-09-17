@@ -1,7 +1,8 @@
 # 阻塞队列Array
  ArrayBlockingQueue有界队列，通过ReentrantLock实现并发控制，通过Condition notEmpty和notFull阻塞读写线程。offer,put,peek.take,poll每一个操作都会加lock
 public class ArrayBlockingQueue<E> extends AbstractQueue<E> 
-  /**
+
+    /**
      * Serialization ID. This class relies on default serialization
      * even for the items array, which is default-serialized, even if
      * it is empty. Otherwise it could not be declared final, which is
