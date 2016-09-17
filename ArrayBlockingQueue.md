@@ -1,5 +1,9 @@
 # 阻塞队列Array
  ArrayBlockingQueue有界队列，通过ReentrantLock实现并发控制，通过Condition notEmpty和notFull阻塞读写线程。offer,put,peek.take,poll每一个操作都会加lock
+## peek()
+  返回数组takeIndex出的元素。获取不到返回空
+## take()
+  获取takeIndex数组元素。获取不到会阻塞
 public class ArrayBlockingQueue<E> extends AbstractQueue<E> 
 
     /**
