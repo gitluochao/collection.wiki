@@ -3,7 +3,8 @@
 ## peek()
   返回数组takeIndex出的元素。获取不到返回空
 ## take()
-  获取takeIndex数组元素。获取不到会阻塞
+  获取takeIndex数组元素。获取不到会阻塞,获取到返回元素，并且把元素从队列出队
+
 public class ArrayBlockingQueue<E> extends AbstractQueue<E> 
 
     /**
